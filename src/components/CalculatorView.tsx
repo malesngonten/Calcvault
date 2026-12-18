@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Delete, History, Moon, Sigma, Sun, Trash2, X } from 'lucide-react';
+import { ArrowDownToLine, Delete, History, Moon, Sigma, Sun, Trash2, X } from 'lucide-react';
+import type { AppUpdateInfo } from '../lib/appUpdater';
 import { evaluateExpression, formatCalcNumber } from '../lib/calculatorEngine';
 import type { CalcHistoryEntry } from '../types/vault';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -12,6 +13,8 @@ interface CalculatorViewProps {
   onAddHistory: (entry: CalcHistoryEntry) => void;
   onClearHistory: () => void;
   onAttemptUnlock: (pinCandidate: string) => Promise<boolean>;
+  availableUpdate?: AppUpdateInfo | null;
+  onDismissUpdate?: () => void;
 }
 
 export const CalculatorView: React.FC<CalculatorViewProps> = ({
@@ -22,6 +25,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   onAddHistory,
   onClearHistory,
   onAttemptUnlock,
+  availableUpdate,
+  onDismissUpdate,
 }) => {
   const [expression, setExpression] = useState<string>('');
   const [displayResult, setDisplayResult] = useState<string>('0');
@@ -306,6 +311,42 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           </div>
         </div>
       </header>
+
+      {availableUpdate && (
+        <div className="max-w-[1400px] w-full mx-auto px-3 sm:px-8 lg:px-12 pt-3">
+          <div className="bg-[#F4F5F7] dark:bg-[#171A20] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <ArrowDownToLine className="w-4 h-4 shrink-0 text-[#111318] dark:text-[#F4F5F7]" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#111318] dark:text-[#F4F5F7] truncate">
+                  Pembaruan Kalkulator v{availableUpdate.latestVersion} tersedia
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={availableUpdate.apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[36px] px-3.5 rounded-xl bg-[#111318] dark:bg-[#F4F5F7] hover:bg-[#232730] dark:hover:bg-white text-white dark:text-[#111318] text-xs sm:text-sm font-medium inline-flex items-center transition-colors"
+              >
+                Perbarui
+              </a>
+              {onDismissUpdate && (
+                <button
+                  type="button"
+                  onClick={onDismissUpdate}
+                  aria-label="Tutup pemberitahuan pembaruan"
+                  className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center text-[#6B7280] dark:text-[#9CA3AF] hover:bg-white dark:hover:bg-[#0D0F12] transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Spacious Borderless Workspace */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto px-3 sm:px-8 lg:px-12 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">

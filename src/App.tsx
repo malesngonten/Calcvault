@@ -8,6 +8,13 @@ import { CalculatorView } from './components/CalculatorView';
 import { VaultView } from './components/VaultView';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
+  checkForAppUpdate,
+  getDismissedUpdateVersion,
+  setDismissedUpdateVersion,
+  type AppUpdateInfo,
+  type UpdateCheckResult,
+} from './lib/appUpdater';
+import {
   createEncryptedSlot,
   encryptVaultItems,
   unlockEncryptedSlot,
@@ -45,6 +52,13 @@ export default function App() {
   const [calcHistory, setCalcHistory] = useState<CalcHistoryEntry[]>(() => loadCalcHistory());
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [isEditingModal, setIsEditingModal] = useState<boolean>(false);
+
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateCheckResult, setUpdateCheckResult] = useState<UpdateCheckResult | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState<boolean>(false);
+  const [dismissedVersion, setDismissedVersion] = useState<string | null>(() =>
+    getDismissedUpdateVersion()
+  );
 
   const [clipboardCountdown, setClipboardCountdown] = useState<number | null>(null);
   const [clipboardLabel, setClipboardLabel] = useState<string>('Data');
@@ -114,6 +128,43 @@ export default function App() {
       if (clipboardTimerRef.current) window.clearInterval(clipboardTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!navigator.onLine) return;
+    const timer = window.setTimeout(() => {
+      void checkForAppUpdate().then((res) => {
+        setUpdateCheckResult(res);
+        if (res.status === 'update-available' && res.info) {
+          setUpdateInfo(res.info);
+        }
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleCheckForUpdate = useCallback(async () => {
+    setIsCheckingUpdate(true);
+    const res = await checkForAppUpdate();
+    setUpdateCheckResult(res);
+    if (res.info) {
+      setUpdateInfo(res.info);
+      if (res.info.hasUpdate) {
+        setDismissedVersion(null);
+      }
+    }
+    setIsCheckingUpdate(false);
+  }, []);
+
+  const handleDismissUpdate = useCallback(() => {
+    if (!updateInfo) return;
+    setDismissedUpdateVersion(updateInfo.latestVersion);
+    setDismissedVersion(updateInfo.latestVersion);
+  }, [updateInfo]);
+
+  const visibleUpdateBanner =
+    updateInfo && updateInfo.hasUpdate && dismissedVersion !== updateInfo.latestVersion
+      ? updateInfo
+      : null;
 
   const persistStorage = useCallback((next: VaultStorageSchema) => {
     setStorage(next);
@@ -361,6 +412,11 @@ export default function App() {
           settings={storage.settings}
           clipboardCountdown={clipboardCountdown}
           clipboardLabel={clipboardLabel}
+          availableUpdate={visibleUpdateBanner}
+          updateCheckResult={updateCheckResult}
+          isCheckingUpdate={isCheckingUpdate}
+          onCheckForUpdate={() => void handleCheckForUpdate()}
+          onDismissUpdate={handleDismissUpdate}
           onLock={lockVault}
           onSaveItem={handleSaveItem}
           onDeleteItem={handleDeleteItem}
@@ -394,6 +450,8 @@ export default function App() {
           onAddHistory={handleAddCalcHistory}
           onClearHistory={handleClearCalcHistory}
           onAttemptUnlock={handleAttemptUnlock}
+          availableUpdate={visibleUpdateBanner}
+          onDismissUpdate={handleDismissUpdate}
         />
       )}
 

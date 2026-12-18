@@ -1,13 +1,23 @@
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownToLine,
   Download,
+  ExternalLink,
   KeyRound,
   Lock,
+  RefreshCw,
   ShieldAlert,
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  APP_VERSION,
+  GITHUB_REPO_OWNER,
+  GITHUB_REPO_NAME,
+  type AppUpdateInfo,
+  type UpdateCheckResult,
+} from '../lib/appUpdater';
 import { parseBackupBundle, type BackupBundle } from '../lib/vaultStorage';
 import type { VaultMode, VaultSettings } from '../types/vault';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -16,6 +26,10 @@ interface VaultSettingsPanelProps {
   vaultMode: VaultMode;
   hasDecoyConfigured: boolean;
   settings: VaultSettings;
+  updateInfo?: AppUpdateInfo | null;
+  updateCheckResult?: UpdateCheckResult | null;
+  isCheckingUpdate?: boolean;
+  onCheckForUpdate?: () => void;
   onUpdateSettings: (patch: Partial<VaultSettings>) => void;
   onChangeMasterPin: (newPin: string) => Promise<void>;
   onConfigureDecoyPin: (decoyPin: string) => Promise<void>;
@@ -29,6 +43,10 @@ export const VaultSettingsPanel: React.FC<VaultSettingsPanelProps> = ({
   vaultMode,
   hasDecoyConfigured,
   settings,
+  updateInfo,
+  updateCheckResult,
+  isCheckingUpdate = false,
+  onCheckForUpdate,
   onUpdateSettings,
   onChangeMasterPin,
   onConfigureDecoyPin,
@@ -374,6 +392,81 @@ export const VaultSettingsPanel: React.FC<VaultSettingsPanelProps> = ({
           )}
         </section>
       )}
+
+      <section className="bg-[#F4F5F7] dark:bg-[#171A20] rounded-3xl p-6 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-[#111318] dark:text-[#F4F5F7]">
+              Pembaruan Aplikasi
+            </h3>
+            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">
+              Versi terpasang: v{APP_VERSION} · {GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}
+            </p>
+          </div>
+
+          {onCheckForUpdate && (
+            <button
+              type="button"
+              onClick={onCheckForUpdate}
+              disabled={isCheckingUpdate}
+              className="min-h-[46px] px-5 rounded-2xl bg-white dark:bg-[#0D0F12] hover:bg-[#EAECEF] dark:hover:bg-[#1E222A] disabled:opacity-60 text-[#111318] dark:text-[#F4F5F7] text-sm font-medium inline-flex items-center gap-2 transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
+              <span>{isCheckingUpdate ? 'Memeriksa...' : 'Cek Pembaruan'}</span>
+            </button>
+          )}
+        </div>
+
+        {updateInfo?.hasUpdate ? (
+          <div className="rounded-2xl bg-white dark:bg-[#0D0F12] p-4 sm:p-5 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-base font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                  Versi terbaru v{updateInfo.latestVersion} tersedia
+                </p>
+                {updateInfo.notes && (
+                  <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-1 whitespace-pre-wrap leading-relaxed">
+                    {updateInfo.notes}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <a
+                href={updateInfo.apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[46px] px-5 rounded-2xl bg-[#111318] dark:bg-[#F4F5F7] hover:bg-[#232730] dark:hover:bg-white text-white dark:text-[#111318] text-sm font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <ArrowDownToLine className="w-4 h-4" />
+                <span>Unduh & Perbarui APK</span>
+              </a>
+              <a
+                href={updateInfo.releasePageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[46px] px-4 rounded-2xl bg-[#F4F5F7] dark:bg-[#171A20] text-[#111318] dark:text-[#F4F5F7] text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Halaman Rilis</span>
+              </a>
+            </div>
+          </div>
+        ) : updateCheckResult?.status === 'up-to-date' ? (
+          <p className="text-sm font-medium text-[#111318] dark:text-[#F4F5F7]">
+            Aplikasi sudah menggunakan versi terbaru (v{APP_VERSION}).
+          </p>
+        ) : updateCheckResult?.status === 'not-found' ? (
+          <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">
+            Belum ada rilis pembaruan atau file version.json yang dipublikasikan di repositori GitHub.
+          </p>
+        ) : updateCheckResult?.status === 'error' ? (
+          <p className="text-sm text-red-500">
+            {updateCheckResult.errorMessage || 'Gagal memeriksa pembaruan.'}
+          </p>
+        ) : null}
+      </section>
 
       <section className="bg-[#F4F5F7] dark:bg-[#171A20] rounded-3xl p-6 sm:p-7">
         <div className="flex items-center justify-between gap-4">

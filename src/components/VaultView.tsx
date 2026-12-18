@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDownToLine,
   Check,
   Copy,
   Edit3,
@@ -14,7 +15,9 @@ import {
   Star,
   Sun,
   Vault,
+  X,
 } from 'lucide-react';
+import type { AppUpdateInfo, UpdateCheckResult } from '../lib/appUpdater';
 import type { BackupBundle } from '../lib/vaultStorage';
 import type { VaultItem, VaultMode, VaultSettings } from '../types/vault';
 import { SecretGeneratorPanel } from './SecretGeneratorPanel';
@@ -30,6 +33,11 @@ interface VaultViewProps {
   settings: VaultSettings;
   clipboardCountdown: number | null;
   clipboardLabel: string;
+  availableUpdate?: AppUpdateInfo | null;
+  updateCheckResult?: UpdateCheckResult | null;
+  isCheckingUpdate?: boolean;
+  onCheckForUpdate?: () => void;
+  onDismissUpdate?: () => void;
   onLock: () => void;
   onToggleTheme: () => void;
   onEditingChange?: (editing: boolean) => void;
@@ -60,6 +68,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
   settings,
   clipboardCountdown,
   clipboardLabel,
+  availableUpdate,
+  updateCheckResult,
+  isCheckingUpdate = false,
+  onCheckForUpdate,
+  onDismissUpdate,
   onLock,
   onToggleTheme,
   onEditingChange,
@@ -255,6 +268,45 @@ export const VaultView: React.FC<VaultViewProps> = ({
 
       {/* Main Spacious Workspace */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-4 sm:py-6 pb-24 lg:pb-12">
+        {availableUpdate && (
+          <div className="mb-6 bg-[#F4F5F7] dark:bg-[#171A20] rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <ArrowDownToLine className="w-5 h-5 shrink-0 mt-0.5 text-[#111318] dark:text-[#F4F5F7]" />
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-[#111318] dark:text-[#F4F5F7]">
+                  Versi terbaru v{availableUpdate.latestVersion} tersedia
+                </p>
+                {availableUpdate.notes && (
+                  <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5 line-clamp-2">
+                    {availableUpdate.notes}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              {onDismissUpdate && (
+                <button
+                  type="button"
+                  onClick={onDismissUpdate}
+                  className="min-h-[42px] px-4 rounded-2xl bg-white dark:bg-[#0D0F12] text-[#555B66] dark:text-[#9CA3AF] text-sm font-medium inline-flex items-center gap-1.5"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Nanti</span>
+                </button>
+              )}
+              <a
+                href={availableUpdate.apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-5 rounded-2xl bg-[#111318] dark:bg-[#F4F5F7] hover:bg-[#232730] dark:hover:bg-white text-white dark:text-[#111318] text-sm font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <ArrowDownToLine className="w-4 h-4" />
+                <span>Unduh APK</span>
+              </a>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'vault' && (
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -499,6 +551,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
             vaultMode={vaultMode}
             hasDecoyConfigured={hasDecoyConfigured}
             settings={settings}
+            updateInfo={updateCheckResult?.info ?? availableUpdate}
+            updateCheckResult={updateCheckResult}
+            isCheckingUpdate={isCheckingUpdate}
+            onCheckForUpdate={onCheckForUpdate}
             onUpdateSettings={onUpdateSettings}
             onChangeMasterPin={onChangeMasterPin}
             onConfigureDecoyPin={onConfigureDecoyPin}
